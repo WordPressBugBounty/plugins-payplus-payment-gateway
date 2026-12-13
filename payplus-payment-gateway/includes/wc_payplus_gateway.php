@@ -5,6 +5,12 @@ define('CLUB_CARD', array('multipass', 'valuecard', 'tav-zahav', 'finitione'));
 define('CREDIT_CARD', 'credit-card');
 define('PAYPLUS_PAYMENT_URL_PRODUCTION', 'https://restapi.payplus.co.il/api/v1.0/');
 define('PAYPLUS_PAYMENT_URL_DEV', 'https://restapidev.payplus.co.il/api/v1.0/');
+// Product Syncer (PayPlus App Integration) gateway: {url}/v1/payplus-api/... Production URL is issued by PayPlus.
+define('PAYPLUS_INTEGRATION_URL_PRODUCTION', '');
+define('PAYPLUS_INTEGRATION_URL_DEV', 'https://integration.pp-internal.co/app');
+// Merchant login / token refresh ({url}/login, {url}/refresh).
+define('PAYPLUS_INTEGRATION_IDENTITY_URL_PRODUCTION', '');
+define('PAYPLUS_INTEGRATION_IDENTITY_URL_DEV', 'https://integration.pp-internal.co/auth');
 define('PAYPLUS_GOOGLE_PAY_IFRAME_ONECLICK_PRODUCTION', 'https://payments.payplus.co.il/occ/google-pay');
 define('PAYPLUS_GOOGLE_PAY_IFRAME_ONECLICK_DEV', 'https://paymentsdev.payplus.co.il/occ/google-pay');
 define('ROUNDING_DECIMALS', 2);
@@ -3260,7 +3266,7 @@ class WC_PayPlus_Gateway extends WC_Payment_Gateway_CC
         $Customer = (count($customer)) ? '"customer":' . wp_json_encode($customer, JSON_UNESCAPED_UNICODE) . "," : "";
         $payloadCustomer = count($customer) ? $customer : "";
         $returnUrl = add_query_arg('wc-api', 'payplus_gateway', $this->get_return_url($order));
-        $redirectSuccess = ($isAdmin) ? $this->response_url . "&paymentPayPlusDashboard=" . $this->payplus_generate_key_dashboard . "&_wpnonce=" . wp_create_nonce('payload_link') : $this->response_url . "&success_order_id=$order_id&_wpnonce=" . wp_create_nonce('payload_link');
+        $redirectSuccess = ($isAdmin) ? $this->response_url . "&paymentPayPlusDashboard=" . $this->payplus_generate_key_dashboard . "&_wpnonce=" . wp_create_nonce('payload_link') : $this->response_url . "&success_order_id=$order_id&pp_rt=" . WC_PayPlus_Statics::return_token($order) . "&_wpnonce=" . wp_create_nonce('payload_link');
         $setInvoice = '';
         $payingVat = '';
         $invoiceLanguage = '';
@@ -4148,8 +4154,9 @@ class WC_PayPlus_Gateway extends WC_Payment_Gateway_CC
         ) {
             wc_get_container()->get(\Automattic\WooCommerce\Caches\OrderCache::class)->remove($order_id);
         }
+        // HPOS data caching keeps order rows in the "orders_data" group; only the data store clears it.
         $dataStore = WC_Data_Store::load('order');
-        if (is_callable([$dataStore->get_current_class_name(), 'clear_cached_data'])) {
+        if (method_exists($dataStore, 'has_callable') && $dataStore->has_callable('clear_cached_data')) {
             $dataStore->clear_cached_data([$order_id]);
         }
         return wc_get_order($order_id);
