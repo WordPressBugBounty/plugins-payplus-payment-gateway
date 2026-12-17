@@ -4,10 +4,12 @@
  * Plugin Name: PayPlus Payment Gateway
  * Description: Accept credit/debit card payments or other methods such as bit, Apple Pay, Google Pay in one page. Create digitally signed invoices & much more.
  * Plugin URI: https://www.payplus.co.il/wordpress
- * Version: 8.3.8
+ * Version: 8.3.9
  * Requires Plugins: woocommerce
  * Requires at least: 6.2
  * Requires PHP: 7.4
+ * WC requires at least: 8.5
+ * WC tested up to: 11.3
  * Author: PayPlus LTD
  * Author URI: https://www.payplus.co.il/
  * License: GPLv2 or later
@@ -18,9 +20,17 @@ defined('ABSPATH') or die('Hey, You can\'t access this file!'); // Exit if acces
 define('PAYPLUS_PLUGIN_URL', plugins_url('/', __FILE__));
 define('PAYPLUS_PLUGIN_URL_ASSETS_IMAGES', PAYPLUS_PLUGIN_URL . "assets/images/");
 define('PAYPLUS_PLUGIN_DIR', dirname(__FILE__));
-define('PAYPLUS_VERSION', '8.3.8');
+define('PAYPLUS_VERSION', '8.3.9');
 define('PAYPLUS_VERSION_DB', 'payplus_8_3_7');
 define('PAYPLUS_TABLE_PROCESS', 'payplus_payment_process');
+
+add_action('before_woocommerce_init', function () {
+    if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('custom_order_tables', __FILE__, true);
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('cart_checkout_blocks', __FILE__, true);
+    }
+});
+
 class WC_PayPlus
 {
     protected static $instance = null;
