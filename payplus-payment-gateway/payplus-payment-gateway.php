@@ -4,7 +4,7 @@
  * Plugin Name: PayPlus Payment Gateway
  * Description: Accept credit/debit card payments or other methods such as bit, Apple Pay, Google Pay in one page. Create digitally signed invoices & much more.
  * Plugin URI: https://www.payplus.co.il/wordpress
- * Version: 8.3.9
+ * Version: 8.4.0
  * Requires Plugins: woocommerce
  * Requires at least: 6.2
  * Requires PHP: 7.4
@@ -20,7 +20,7 @@ defined('ABSPATH') or die('Hey, You can\'t access this file!'); // Exit if acces
 define('PAYPLUS_PLUGIN_URL', plugins_url('/', __FILE__));
 define('PAYPLUS_PLUGIN_URL_ASSETS_IMAGES', PAYPLUS_PLUGIN_URL . "assets/images/");
 define('PAYPLUS_PLUGIN_DIR', dirname(__FILE__));
-define('PAYPLUS_VERSION', '8.3.9');
+define('PAYPLUS_VERSION', '8.4.0');
 define('PAYPLUS_VERSION_DB', 'payplus_8_3_7');
 define('PAYPLUS_TABLE_PROCESS', 'payplus_payment_process');
 
@@ -852,6 +852,10 @@ class WC_PayPlus
         }
         $saveToken = isset($_POST['saveToken']) ? filter_var(wp_unslash($_POST['saveToken']), FILTER_VALIDATE_BOOLEAN) : false;
         $metaData['payplus_page_request_uid'] = isset($_POST['page_request_uid']) ? sanitize_text_field(wp_unslash($_POST['page_request_uid'])) : null;
+        if ($metaData['payplus_page_request_uid'] !== null && !WC_PayPlus_Meta_Data::is_valid_pruid($metaData['payplus_page_request_uid'])) {
+            $this->payplus_gateway->payplus_add_log_all('payplus_callback_secured', "$order_id: make-hosted-payment ignored a page_request_uid that is not a PayPlus UUID (" . substr($metaData['payplus_page_request_uid'], 0, 60) . ").\n");
+            unset($metaData['payplus_page_request_uid']);
+        }
         WC_PayPlus_Meta_Data::update_meta($order, $metaData);
         if (!empty($metaData['payplus_page_request_uid'])) {
             WC_PayPlus_Meta_Data::append_pruid_history($order, $metaData['payplus_page_request_uid'], 'hosted_callback');
@@ -2122,8 +2126,10 @@ body{
                     require_once PAYPLUS_PLUGIN_DIR . '/includes/class-wc-payplus-payment-tokens.php';
                     require_once PAYPLUS_PLUGIN_DIR . '/includes/class-wc-payplus-hosted-fields.php';
                     require_once PAYPLUS_PLUGIN_DIR . '/includes/class-wc-payplus-product-syncer.php';
+                    require_once PAYPLUS_PLUGIN_DIR . '/includes/class-wc-payplus-security-monitor.php';
 
                     new WC_PayPlus_Product_Syncer();
+                    new WC_PayPlus_Security_Monitor();
 
                     if (is_array($this->hostedFieldsOptions) && boolval($this->hostedFieldsOptions['enabled'] === "yes")) {
                         // Register the plugin-init hooks that used to live on WC_PayPlus_Embedded
@@ -2322,9 +2328,12 @@ body{
                     }
                 }
 
-                wp_enqueue_style('alertifycss', PAYPLUS_PLUGIN_URL . 'assets/css/alertify.min.css', array(), '1.14.0', 'all');
-                wp_register_script('alertifyjs', PAYPLUS_PLUGIN_URL . 'assets/js/alertify.min.js', array('jquery'), '1.14.0', true);
-                wp_enqueue_script('alertifyjs');
+                // Alertify is only used by the classic checkout script (popup iFrame), which also runs on order-pay.
+                if (is_checkout() && (is_wc_endpoint_url('order-pay') || !$this->is_block_based_checkout())) {
+                    wp_enqueue_style('alertifycss', PAYPLUS_PLUGIN_URL . 'assets/css/alertify.min.css', array(), '1.14.0', 'all');
+                    wp_register_script('alertifyjs', PAYPLUS_PLUGIN_URL . 'assets/js/alertify.min.js', array('jquery'), '1.14.0', true);
+                    wp_enqueue_script('alertifyjs');
+                }
             }
 
             public function is_block_based_checkout()
