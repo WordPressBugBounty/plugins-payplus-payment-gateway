@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.4.1]  - 12-24-2026 - (Eastwood)
+
+- Fix       - Blocks checkout: the PayPlus payment method logos (credit card, bit, Google Pay, MULTIPASS, Embedded) now show on mobile. WooCommerce hides the payment method label icon on narrow checkouts, so the logo is now shown next to the label instead.
+- Fix       - Product Syncer: on "Sync now" from PayPlus, the products file is sent only after PayPlus finishes importing the categories (up to 15 minutes, then it is sent anyway), so products are linked to their categories. "Send all products now" sends the categories first as well.
+- Fix       - Product Syncer: a product change saved in wp-admin is now sent to PayPlus right away, instead of waiting for the next admin page load or save.
+- Tweak     - Product Syncer defaults: all "Events from PayPlus" (stock, orders, transactions) are on and "Update stock from" is Transactions until the settings are saved, and "Automatically send product and category changes" is turned on after a successful connect. Saved settings are kept.
+
 ## [8.4.0]  - 12-20-2026 - (Donald)
 
 - Security  - Order page "Get PayPlus Data": the page request UID history only accepts and shows PayPlus UIDs (UUID format). A value sent from the browser to the Hosted Fields payment handler that is not a PayPlus UID is ignored and logged, existing non-UID entries are no longer listed, and the UID selection window shows every value as plain text. Payment handling, statuses, hooks and emails are unchanged. (Reported by dohashelby - Sejong Univ. via Wordfence, CVE-2026-158010)
